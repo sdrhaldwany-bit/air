@@ -22,9 +22,11 @@ document.head.appendChild(s);
 }
 function initUI(){
 const header=document.querySelector("header > div:last-child");
-if(header&&!$("gwOpen")){const b=document.createElement("button");b.id="gwOpen";b.className="ghost-workspace-btn";b.textContent="مساحة العمل";b.onclick=open;b.type="button";header.insertBefore(b,header.querySelector(".new-chat-btn"))}
+if(header&&!$("gwOpen")){const b=document.createElement("button");b.id="gwOpen";b.className="ghost-workspace-btn";b.textContent="مساحة العمل";b.type="button";header.insertBefore(b,header.querySelector(".new-chat-btn"))}
 const left=document.querySelector(".composer .actions .action-left");
-if(left&&!$("gwVoice")){const b=document.createElement("button");b.id="gwVoice";b.className="icon-btn";b.type="button";b.textContent="🎙️";b.title="إملاء صوتي";b.onclick=toggleVoice;left.appendChild(b)}
+if(left&&!$("gwVoice")){const b=document.createElement("button");b.id="gwVoice";b.className="icon-btn";b.type="button";b.textContent="🎙️";b.title="إملاء صوتي";left.appendChild(b)}
+const openButton=$("gwOpen");if(openButton)openButton.addEventListener("click",open);
+const voiceButton=$("gwVoice");if(voiceButton)voiceButton.addEventListener("click",toggleVoice);
 const back=$("gwModal");if(!back)return;
 $("gwClose").onclick=close;back.onclick=e=>{if(e.target===back)close()};
 back.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
