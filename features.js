@@ -64,7 +64,7 @@ function stopVoice(){if(recognition)recognition.stop()}
 function toggleVoice(){if(recognition)return stopVoice();open();tab("voice");startVoice()}
 function speakLast(){if(!window.speechSynthesis)return $("gwVoiceStatus").textContent="قراءة الصوت غير مدعومة.";const list=[...document.querySelectorAll("#messages .ai")],last=list[list.length-1];if(!last)return $("gwVoiceStatus").textContent="لا يوجد رد بعد.";speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.innerText.slice(0,5000));u.lang="ar";speechSynthesis.speak(u);$("gwVoiceStatus").textContent="تتم قراءة آخر رد."}
 function modelContext(){const out=[],p=project();if(p)out.push("المشروع النشط: "+p.name+"\n"+p.instructions);if(agents[agent])out.push("الدور الحالي: "+agents[agent][0]+"\n"+agents[agent][1]);if(memories.length)out.push("ذاكرة المستخدم المحلية:\n"+memories.map((m,i)=>(i+1)+". "+m.text).join("\n"));if(file)out.push("ملف المستخدم ("+file.name+"):\n"+file.text);return out.filter(Boolean).join("\n\n")}
-function wrapModel(){if(typeof window.callGhostModel!=="function"||window.callGhostModel.__gw)return;const original=window.callGhostModel;const wrapped=function(extra=""){return original.call(this,[extra,modelContext()].filter(Boolean).join("\n\n"))};wrapped.__gw=true;window.callGhostModel=wrapped}
+function wrapModel(){window.GhostWorkspaceContext=modelContext}
 function init(){addStyles();initUI();wrapModel()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
