@@ -446,6 +446,28 @@ header{height:72px;background:rgba(8,13,20,.94);border-bottom:1px solid #26394a;
 .history-note{font-size:11px;line-height:1.7;color:#718596;margin:0}
 @media(max-width:700px){header{height:auto;min-height:66px;flex-wrap:wrap;gap:8px;padding:10px}header>div:last-child{flex-wrap:wrap;justify-content:flex-start;gap:6px!important}.brand-subtitle{display:none}.history-open-btn,.termux-btn,.owner-btn,.image-gen-btn,.new-chat-btn{font-size:10px;padding:8px 9px}.status{font-size:10px}.suggestions{grid-template-columns:1fr}.message{max-width:100%;padding:14px}.history-panel{width:min(420px,94vw)}}
 </style>
+<style id="ghost-workspace-styles">
+.ghost-workspace-btn,.gw-action{background:#193d34;color:#e5fff2;border:1px solid #39755f;padding:9px 12px;border-radius:10px;font-size:12px}
+.gw-back{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;padding:12px;background:#02070bdd}
+.gw-back.open{display:flex}
+.gw-panel{width:min(760px,100%);max-height:92dvh;overflow:auto;background:#0d1721;border:1px solid #2d4857;border-radius:18px;padding:16px;color:#eaf5f1}
+.gw-head,.gw-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gw-head h2{color:#80e8bb;font-size:19px}
+.gw-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.gw-tabs button{background:#1a2b38;color:#e4f4ef;border:1px solid #344c5d;padding:8px 10px;border-radius:9px}
+.gw-tabs button[aria-selected=true]{background:#174638;border-color:#4c9c7d}
+.gw-section{display:none;gap:10px}
+.gw-section.active{display:grid}
+.gw-section input,.gw-section textarea,.gw-section select{width:100%;background:#09111a;border:1px solid #30485a;color:#fff;border-radius:9px;padding:10px;font:inherit}
+.gw-section textarea{min-height:85px;resize:vertical}
+.gw-muted,.gw-status{font-size:11px;color:#91a9a0;line-height:1.7}
+.gw-list{display:grid;gap:7px;max-height:200px;overflow:auto}
+.gw-item{display:flex;gap:8px;align-items:center;background:#132330;border:1px solid #2b4051;border-radius:9px;padding:9px}
+.gw-item span{flex:1;overflow-wrap:anywhere;font-size:12px}
+#gwCode{min-height:220px;direction:ltr;text-align:left;font:13px/1.6 monospace}
+.gw-chip{display:none;background:#132c28;border:1px solid #356b58;padding:8px;border-radius:8px;font-size:11px}
+@media(max-width:600px){.ghost-workspace-btn{font-size:10px;padding:8px}.gw-panel{padding:12px}}
+</style>
 </head>
 
 <body>
