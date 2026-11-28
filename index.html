@@ -457,6 +457,7 @@ header{height:72px;background:rgba(8,13,20,.94);border-bottom:1px solid #26394a;
 <button type="button" class="termux-btn" onclick="openTermuxModal()">اتصال Termux (المالك فقط)</button>
 <button type="button" class="owner-btn" onclick="openOwnerModal()">مكان الأونر</button>
 <button type="button" class="image-gen-btn" onclick="openImageGen()">إنشاء صورة</button>
+<button type="button" id="gwOpen" class="ghost-workspace-btn">مساحة العمل</button>
 <button type="button" class="new-chat-btn" onclick="newChat()">＋ محادثة جديدة</button>
 <div class="status" id="status">● الخادم: جاري الاتصال...</div><div class="status" id="termuxStatus" style="color:#ff8585">● Termux: غير مربوط</div>
 </div>
@@ -492,6 +493,7 @@ header{height:72px;background:rgba(8,13,20,.94);border-bottom:1px solid #26394a;
     <div class="actions">
       <div class="action-left">
         <button class="icon-btn" id="imageBtn" type="button" onclick="$('imageInput').click()" aria-label="إرفاق صورة">📎 صورة</button>
+<button class="icon-btn" id="gwVoice" type="button" title="إملاء صوتي" aria-label="إملاء صوتي">🎙️</button>
         <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp">
       </div>
       <button class="send-btn" id="sendBtn" type="button" onclick="send()">إرسال ↑</button>
@@ -1889,7 +1891,46 @@ if(savedChats.length){
 }
 
 </script>
-<script src="/features.js"></script>
+<script src="features.js"></script>
 
+<div id="gwModal" class="gw-back" role="dialog" aria-modal="true" aria-label="مساحة العمل الذكية">
+  <section class="gw-panel" dir="rtl">
+    <div class="gw-head"><div><div class="gw-muted">GHOST INTELLIGENCE STUDIO</div><h2>مساحة العمل الذكية</h2></div><button id="gwClose" class="gw-action" type="button">إغلاق</button></div>
+    <div class="gw-tabs">
+      <button type="button" data-tab="projects">المشاريع</button><button type="button" data-tab="agents">الوكلاء</button><button type="button" data-tab="memory">الذاكرة</button><button type="button" data-tab="files">الملفات</button><button type="button" data-tab="code">مختبر الأكواد</button><button type="button" data-tab="voice">الصوت</button>
+    </div>
+    <div class="gw-section active" data-section="projects">
+      <label>المشروع النشط</label><select id="gwProject"></select>
+      <div class="gw-row"><input id="gwProjectName" maxlength="60" placeholder="اسم مشروع جديد"><button id="gwCreate" class="gw-action" type="button">إنشاء مشروع</button></div>
+      <label>تعليمات المشروع</label><textarea id="gwInstructions" maxlength="3000" placeholder="هدف المشروع والتقنيات والقيود..."></textarea>
+      <button id="gwSaveProject" class="gw-action" type="button">حفظ التعليمات</button><div id="gwProjectStatus" class="gw-status"></div>
+      <p class="gw-muted">المشاريع تحفظ محلياً على هذا المتصفح والجهاز، وليست تخزيناً سحابياً.</p>
+    </div>
+    <div class="gw-section" data-section="agents">
+      <label>الوكيل المتخصص للمحادثة</label><select id="gwAgent"></select><div id="gwAgentStatus" class="gw-status"></div>
+      <p class="gw-muted">هذه أدوار متخصصة تستخدم نموذج Ghost الحالي، وليست نماذج مستقلة أو وكلاء يملكون صلاحيات خارجية.</p>
+    </div>
+    <div class="gw-section" data-section="memory">
+      <label>معلومة لحفظها محلياً</label><textarea id="gwMemoryText" maxlength="700" placeholder="أضف تفضيلاً أو سياقاً تريد تضمينه في محادثاتك..."></textarea>
+      <button id="gwAddMemory" class="gw-action" type="button">حفظ المعلومة</button><div id="gwMemoryList" class="gw-list"></div>
+      <p class="gw-muted">الذاكرة محلية وقابلة للحذف، ولا تُرفع إلى حساب أو خادم.</p>
+    </div>
+    <div class="gw-section" data-section="files">
+      <label>إرفاق ملف نصي للتحليل</label><input id="gwFile" type="file" accept=".txt,.md,.csv,.json,.js,.ts,.py,.html,.css,.xml,.yaml,.yml,.log,text/plain,application/json">
+      <div id="gwFileStatus" class="gw-status">TXT, MD, CSV, JSON, JS, TS, PY, HTML, CSS, XML, YAML, LOG — حتى 1MB.</div><div id="gwFileChip" class="gw-chip"></div>
+      <button id="gwClearFile" class="gw-action" type="button">إزالة الملف</button><p class="gw-muted">PDF وDOCX غير مدعومين حالياً؛ لن ندّعي قراءة ملفات لم يتم تحليلها.</p>
+    </div>
+    <div class="gw-section" data-section="code">
+      <label>محرر الأكواد</label><textarea id="gwCode" spellcheck="false" placeholder="// اكتب أو الصق الكود..."></textarea>
+      <div class="gw-row"><select id="gwExt"><option>txt</option><option>html</option><option>css</option><option>js</option><option>py</option><option>json</option><option>ts</option></select><button id="gwCopy" class="gw-action" type="button">نسخ</button><button id="gwDownload" class="gw-action" type="button">تنزيل</button><button id="gwInsert" class="gw-action" type="button">إدراج بالمحادثة</button></div>
+      <div id="gwCodeStatus" class="gw-status"></div><p class="gw-muted">محرر ونسخ وتنزيل؛ لا ينفذ كوداً على الجهاز أو الخادم.</p>
+    </div>
+    <div class="gw-section" data-section="voice">
+      <p class="gw-muted">إملاء صوتي وقراءة آخر رد إذا كان المتصفح يدعم Web Speech API.</p>
+      <div class="gw-row"><button id="gwStartVoice" class="gw-action" type="button">بدء الإملاء</button><button id="gwStopVoice" class="gw-action" type="button">إيقاف</button><button id="gwSpeak" class="gw-action" type="button">قراءة آخر رد</button></div>
+      <label>لغة الإملاء</label><select id="gwVoiceLang"><option value="ar-IQ">العربية العراقية</option><option value="ar-SA">العربية</option><option value="en-US">English</option></select><div id="gwVoiceStatus" class="gw-status"></div>
+    </div>
+  </section>
+</div>
 </body>
 </html>
