@@ -8,6 +8,7 @@ const read=(k,d)=>{try{return JSON.parse(storage.get(k)||"null")??d}catch{return
 const save=(k,v)=>storage.set(k,JSON.stringify(v));
 let projects=read(K.projects,[]), memories=read(K.memory,[]), active=storage.get(K.active)||"";
 let agent="general", file=null, recognition=null;
+let voiceMode=false, voiceRecognition=null, waitingForVoiceReply=false, voiceReplyObserver=null;
 const agents={
 general:["المساعد العام","أجب بدقة وبأسلوب عملي."],
 developer:["مهندس البرمجيات","تصرف كمهندس برمجيات خبير. راجع المتطلبات والقيود والحالات الطرفية. قدم كوداً متوافقاً وقابلاً للصيانة ولا تدّع تشغيله."],
@@ -18,7 +19,7 @@ reviewer:["مراجع الجودة","راجع العمل باستقلالية و
 };
 const project=()=>projects.find(p=>p.id===active)||null;
 function addStyles(){
-const s=document.createElement("style");s.textContent=".ghost-workspace-btn,.gw-action{background:#193d34;color:#e5fff2;border:1px solid #39755f;padding:9px 12px;border-radius:10px;font-size:12px}.gw-back{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;padding:12px;background:#02070bdd}.gw-back.open{display:flex}.gw-panel{width:min(760px,100%);max-height:92dvh;overflow:auto;background:#0d1721;border:1px solid #2d4857;border-radius:18px;padding:16px;color:#eaf5f1}.gw-head,.gw-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.gw-head h2{color:#80e8bb;font-size:19px}.gw-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.gw-tabs button{background:#1a2b38;color:#e4f4ef;border:1px solid #344c5d;padding:8px 10px;border-radius:9px}.gw-tabs button[aria-selected=true]{background:#174638;border-color:#4c9c7d}.gw-section{display:none;gap:10px}.gw-section.active{display:grid}.gw-section input,.gw-section textarea,.gw-section select{width:100%;background:#09111a;border:1px solid #30485a;color:#fff;border-radius:9px;padding:10px;font:inherit}.gw-section textarea{min-height:85px;resize:vertical}.gw-muted,.gw-status{font-size:11px;color:#91a9a0;line-height:1.7}.gw-list{display:grid;gap:7px;max-height:200px;overflow:auto}.gw-item{display:flex;gap:8px;align-items:center;background:#132330;border:1px solid #2b4051;border-radius:9px;padding:9px}.gw-item span{flex:1;overflow-wrap:anywhere;font-size:12px}#gwCode{min-height:220px;direction:ltr;text-align:left;font:13px/1.6 monospace}.gw-chip{display:none;background:#132c28;border:1px solid #356b58;padding:8px;border-radius:8px;font-size:11px}@media(max-width:600px){.ghost-workspace-btn{font-size:10px;padding:8px}.gw-panel{padding:12px}}";
+const s=document.createElement("style");s.textContent=".gw-live-voice-status{font-size:11px;color:#9bd6bd;text-align:center;padding:5px 2px;min-height:22px}.voice-active{background:#642828!important;border-color:#ff6868!important}.ghost-workspace-btn,.gw-action{background:#193d34;color:#e5fff2;border:1px solid #39755f;padding:9px 12px;border-radius:10px;font-size:12px}.gw-back{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;padding:12px;background:#02070bdd}.gw-back.open{display:flex}.gw-panel{width:min(760px,100%);max-height:92dvh;overflow:auto;background:#0d1721;border:1px solid #2d4857;border-radius:18px;padding:16px;color:#eaf5f1}.gw-head,.gw-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.gw-head h2{color:#80e8bb;font-size:19px}.gw-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.gw-tabs button{background:#1a2b38;color:#e4f4ef;border:1px solid #344c5d;padding:8px 10px;border-radius:9px}.gw-tabs button[aria-selected=true]{background:#174638;border-color:#4c9c7d}.gw-section{display:none;gap:10px}.gw-section.active{display:grid}.gw-section input,.gw-section textarea,.gw-section select{width:100%;background:#09111a;border:1px solid #30485a;color:#fff;border-radius:9px;padding:10px;font:inherit}.gw-section textarea{min-height:85px;resize:vertical}.gw-muted,.gw-status{font-size:11px;color:#91a9a0;line-height:1.7}.gw-list{display:grid;gap:7px;max-height:200px;overflow:auto}.gw-item{display:flex;gap:8px;align-items:center;background:#132330;border:1px solid #2b4051;border-radius:9px;padding:9px}.gw-item span{flex:1;overflow-wrap:anywhere;font-size:12px}#gwCode{min-height:220px;direction:ltr;text-align:left;font:13px/1.6 monospace}.gw-chip{display:none;background:#132c28;border:1px solid #356b58;padding:8px;border-radius:8px;font-size:11px}@media(max-width:600px){.ghost-workspace-btn{font-size:10px;padding:8px}.gw-panel{padding:12px}}";
 document.head.appendChild(s);
 }
 function initUI(){
@@ -27,7 +28,8 @@ if(header&&!$("gwOpen")){const b=document.createElement("button");b.id="gwOpen";
 const left=document.querySelector(".composer .actions .action-left");
 if(left&&!$("gwVoice")){const b=document.createElement("button");b.id="gwVoice";b.className="icon-btn";b.type="button";b.textContent="🎙️";b.title="إملاء صوتي";left.appendChild(b)}
 const openButton=$("gwOpen");if(openButton)openButton.addEventListener("click",open);
-const voiceButton=$("gwVoice");if(voiceButton)voiceButton.addEventListener("click",toggleVoice);
+const voiceButton=$("gwVoice");if(voiceButton){voiceButton.title="محادثة صوتية مباشرة";voiceButton.setAttribute("aria-label","تشغيل أو إيقاف المحادثة الصوتية");voiceButton.addEventListener("click",toggleVoiceChat);}
+if(!$("gwLiveVoiceStatus")){const status=document.createElement("div");status.id="gwLiveVoiceStatus";status.className="gw-live-voice-status";status.setAttribute("role","status");status.textContent="الصوت متوقف";const composer=document.querySelector(".composer");if(composer)composer.appendChild(status);}
 const back=$("gwModal");if(!back)return;
 $("gwClose").onclick=close;back.onclick=e=>{if(e.target===back)close()};
 back.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
@@ -55,12 +57,83 @@ function insertCode(){const code=$("gwCode").value;if(!code)return;const ticks=S
 function startVoice(){const API=window.SpeechRecognition||window.webkitSpeechRecognition;if(!API)return $("gwVoiceStatus").textContent="الإملاء الصوتي غير مدعوم في هذا المتصفح.";if(recognition)recognition.stop();recognition=new API();recognition.lang=$("gwVoiceLang").value;recognition.continuous=true;recognition.interimResults=true;recognition.onresult=e=>{let t="";for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)t+=e.results[i][0].transcript+" ";if(t){$("input").value+=($("input").value?" ":"")+t.trim();$("input").dispatchEvent(new Event("input",{bubbles:true}))}};recognition.onerror=e=>$("gwVoiceStatus").textContent="تعذر الإملاء: "+e.error;recognition.onend=()=>{recognition=null;$("gwVoiceStatus").textContent="توقف الإملاء.";if($("gwVoice"))$("gwVoice").textContent="🎙️"};try{recognition.start();$("gwVoiceStatus").textContent="يستمع الآن...";if($("gwVoice"))$("gwVoice").textContent="⏹️"}catch{$("gwVoiceStatus").textContent="تحقق من إذن الميكروفون."}}
 function stopVoice(){if(recognition)recognition.stop()}
 function toggleVoice(){if(recognition)return stopVoice();open();tab("voice");startVoice()}
-function speakLast(){if(!window.speechSynthesis)return $("gwVoiceStatus").textContent="قراءة الصوت غير مدعومة.";const list=[...document.querySelectorAll("#messages .ai")],last=list[list.length-1];if(!last)return $("gwVoiceStatus").textContent="لا يوجد رد بعد.";speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.innerText.slice(0,5000));u.lang="ar";speechSynthesis.speak(u);$("gwVoiceStatus").textContent="تتم قراءة آخر رد."}
+function voiceStatus(message){const a=$("gwLiveVoiceStatus"),b=$("gwVoiceStatus");if(a)a.textContent=message;if(b)b.textContent=message}
+function voiceSupported(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
+function startVoiceChat(){
+  const API=voiceSupported();
+  if(!API){voiceStatus("المحادثة الصوتية غير مدعومة في هذا المتصفح. جرّب Chrome على Android.");return}
+  if(!window.speechSynthesis){voiceStatus("تشغيل الصوت غير مدعوم في هذا المتصفح.");return}
+  voiceMode=true;waitingForVoiceReply=false;
+  const button=$("gwVoice");if(button){button.textContent="⏹️";button.classList.add("voice-active")}
+  voiceStatus("المحادثة الصوتية تعمل. تكلّم الآن.");
+  startVoiceListening();
+}
+function stopVoiceChat(){
+  voiceMode=false;waitingForVoiceReply=false;
+  if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop()}catch{}voiceRecognition=null}
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  const button=$("gwVoice");if(button){button.textContent="🎙️";button.classList.remove("voice-active")}
+  voiceStatus("تم إيقاف المحادثة الصوتية.");
+}
+function toggleVoiceChat(){if(voiceMode){stopVoiceChat();return}startVoiceChat()}
+function startVoiceListening(){
+  if(!voiceMode||waitingForVoiceReply||voiceRecognition)return;
+  const API=voiceSupported();if(!API)return;
+  try{
+    const r=new API();voiceRecognition=r; r.lang=$("gwVoiceLang")?.value||"ar-IQ";r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
+    r.onresult=e=>{
+      const spoken=Array.from(e.results||[]).map(x=>x[0]?.transcript||"").join(" ").trim();
+      if(!spoken||!voiceMode)return;
+      const input=$("input");if(!input)return;
+      input.value=spoken;input.dispatchEvent(new Event("input",{bubbles:true}));
+      waitingForVoiceReply=true;voiceStatus("سمعتك. Ghost يجهّز الرد...");
+      if(typeof window.send==="function")window.send();
+      else{waitingForVoiceReply=false;voiceStatus("تعذر العثور على وظيفة إرسال الرسالة.");}
+    };
+    r.onerror=e=>{
+      voiceStatus(e.error==="not-allowed"?"اسمح للمتصفح باستخدام الميكروفون ثم اضغط المايك مجدداً.":"مشكلة في الميكروفون: "+e.error);
+      if(e.error==="not-allowed"||e.error==="service-not-allowed")stopVoiceChat();
+    };
+    r.onend=()=>{
+      if(voiceRecognition===r)voiceRecognition=null;
+      if(voiceMode&&!waitingForVoiceReply&&!window.speechSynthesis.speaking)setTimeout(startVoiceListening,350);
+    };
+    r.start();voiceStatus("أستمع إليك...");
+  }catch(error){voiceRecognition=null;voiceStatus("تعذر تشغيل الميكروفون. تحقق من إذن الموقع.");}
+}
+function speakVoiceReply(node){
+  if(!voiceMode||!waitingForVoiceReply||!node)return;
+  const text=(node.innerText||node.textContent||"").trim();
+  if(!text)return;
+  waitingForVoiceReply=false;
+  const utterance=new SpeechSynthesisUtterance(text.slice(0,5000));
+  utterance.lang="ar-IQ";utterance.rate=1;utterance.pitch=1;
+  const voices=speechSynthesis.getVoices();
+  const arabic=voices.find(v=>/^ar(-|_)/i.test(v.lang));
+  if(arabic)utterance.voice=arabic;
+  utterance.onstart=()=>voiceStatus("Ghost يتحدث... اضغط المايك لإيقاف المحادثة.");
+  utterance.onend=()=>{if(voiceMode){voiceStatus("انتهى الرد. أستمع إليك...");startVoiceListening();}};
+  utterance.onerror=()=>{if(voiceMode){voiceStatus("تعذر تشغيل الرد الصوتي؛ سأعود للاستماع.");startVoiceListening();}};
+  speechSynthesis.cancel();speechSynthesis.speak(utterance);
+}
+function watchVoiceReplies(){
+  if(voiceReplyObserver||!$("messages"))return;
+  voiceReplyObserver=new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes){
+      if(node.nodeType!==1)continue;
+      const replies=node.matches?.("#messages .ai")?[node]:Array.from(node.querySelectorAll?.("#messages .ai,.ai")||[]);
+      for(const reply of replies)if(waitingForVoiceReply){speakVoiceReply(reply);return;}
+    }
+  });
+  voiceReplyObserver.observe($("messages"),{childList:true,subtree:true});
+}
+function speakLast(){if(!window.speechSynthesis)return $("gwVoiceStatus").textContent="قراءة الصوت غير مدعومة.";const list=[...document.querySelectorAll("#messages .ai")],last=list[list.length-1];if(!last)return $("gwVoiceStatus").textContent="لا يوجد رد بعد.";speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.innerText.slice(0,5000));u.lang="ar-IQ";const v=speechSynthesis.getVoices().find(x=>/^ar(-|_)/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);$("gwVoiceStatus").textContent="تتم قراءة آخر رد."}
 function modelContext(){const out=[],p=project();if(p)out.push("المشروع النشط: "+p.name+"\n"+p.instructions);if(agents[agent])out.push("الدور الحالي: "+agents[agent][0]+"\n"+agents[agent][1]);if(memories.length)out.push("ذاكرة المستخدم المحلية:\n"+memories.map((m,i)=>(i+1)+". "+m.text).join("\n"));if(file)out.push("ملف المستخدم ("+file.name+"):\n"+file.text);return out.filter(Boolean).join("\n\n")}
 function wrapModel(){window.GhostWorkspaceContext=modelContext}
 function init(){
   addStyles();
   initUI();
+  watchVoiceReplies();
   wrapModel();
   const openButton=$("gwOpen"),voiceButton=$("gwVoice");
   if(!openButton||!voiceButton) throw new Error("لم يتم العثور على أزرار مساحة العمل أو المايك.");
