@@ -58,5 +58,5 @@ function speakLast(){if(!window.speechSynthesis)return $("gwVoiceStatus").textCo
 function modelContext(){const out=[],p=project();if(p)out.push("المشروع النشط: "+p.name+"\n"+p.instructions);if(agents[agent])out.push("الدور الحالي: "+agents[agent][0]+"\n"+agents[agent][1]);if(memories.length)out.push("ذاكرة المستخدم المحلية:\n"+memories.map((m,i)=>(i+1)+". "+m.text).join("\n"));if(file)out.push("ملف المستخدم ("+file.name+"):\n"+file.text);return out.filter(Boolean).join("\n\n")}
 function wrapModel(){window.GhostWorkspaceContext=modelContext}
 function init(){addStyles();initUI();wrapModel()}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+try{init();}catch(error){console.error("Ghost Workspace initialization failed:",error);const status=document.getElementById("gwProjectStatus")||document.getElementById("gwVoiceStatus");if(status)status.textContent="تعذر تشغيل مساحة العمل: "+error.message;}
 })();
