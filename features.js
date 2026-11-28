@@ -3,9 +3,10 @@
 "use strict";
 const K={projects:"ghost_projects_v1",active:"ghost_active_project_v1",memory:"ghost_memory_v1"};
 const $=id=>document.getElementById(id);
-const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-let projects=read(K.projects,[]), memories=read(K.memory,[]), active=localStorage.getItem(K.active)||"";
+const storage={get(k){try{return window.localStorage.getItem(k)}catch(error){console.warn("Ghost storage read blocked:",error);return null}},set(k,v){try{window.localStorage.setItem(k,v);return true}catch(error){console.warn("Ghost storage write blocked:",error);return false}}};
+const read=(k,d)=>{try{return JSON.parse(storage.get(k)||"null")??d}catch{return d}};
+const save=(k,v)=>storage.set(k,JSON.stringify(v));
+let projects=read(K.projects,[]), memories=read(K.memory,[]), active=storage.get(K.active)||"";
 let agent="general", file=null, recognition=null;
 const agents={
 general:["المساعد العام","أجب بدقة وبأسلوب عملي."],
@@ -30,7 +31,7 @@ const voiceButton=$("gwVoice");if(voiceButton)voiceButton.addEventListener("clic
 const back=$("gwModal");if(!back)return;
 $("gwClose").onclick=close;back.onclick=e=>{if(e.target===back)close()};
 back.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-$("gwCreate").onclick=createProject;$("gwSaveProject").onclick=saveProject;$("gwProject").onchange=e=>{active=e.target.value;localStorage.setItem(K.active,active);renderProjects()};
+$("gwCreate").onclick=createProject;$("gwSaveProject").onclick=saveProject;$("gwProject").onchange=e=>{active=e.target.value;storage.set(K.active,active);renderProjects()};
 $("gwAgent").onchange=e=>{agent=e.target.value;$("gwAgentStatus").textContent="الوكيل النشط: "+agents[agent][0]};
 $("gwAddMemory").onclick=addMemory;$("gwFile").onchange=readFile;$("gwClearFile").onclick=clearFile;
 $("gwCopy").onclick=copyCode;$("gwDownload").onclick=downloadCode;$("gwInsert").onclick=insertCode;
@@ -40,8 +41,8 @@ renderProjects();renderAgents();renderMemory();
 function tab(name){document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));document.querySelectorAll("[data-section]").forEach(s=>s.classList.toggle("active",s.dataset.section===name))}
 function open(){ $("gwModal").classList.add("open");renderProjects();renderMemory()}
 function close(){ $("gwModal").classList.remove("open")}
-function renderProjects(){const s=$("gwProject");if(!s)return;s.replaceChildren(new Option("بدون مشروع",""));projects.forEach(p=>s.add(new Option(p.name,p.id)));if(!projects.some(p=>p.id===active))active="";s.value=active;localStorage.setItem(K.active,active);$("gwInstructions").value=project()?.instructions||""}
-function createProject(){const name=$("gwProjectName").value.trim();if(!name)return $("gwProjectStatus").textContent="اكتب اسم المشروع.";if(projects.length>=30)return $("gwProjectStatus").textContent="الحد الأقصى 30 مشروعاً.";projects.unshift({id:"p"+Date.now(),name,instructions:""});active=projects[0].id;const ok=save(K.projects,projects);localStorage.setItem(K.active,active);$("gwProjectName").value="";renderProjects();$("gwProjectStatus").textContent=ok?"تم إنشاء المشروع.":"تعذر الحفظ؛ مساحة التخزين ممتلئة."}
+function renderProjects(){const s=$("gwProject");if(!s)return;s.replaceChildren(new Option("بدون مشروع",""));projects.forEach(p=>s.add(new Option(p.name,p.id)));if(!projects.some(p=>p.id===active))active="";s.value=active;storage.set(K.active,active);$("gwInstructions").value=project()?.instructions||""}
+function createProject(){const name=$("gwProjectName").value.trim();if(!name)return $("gwProjectStatus").textContent="اكتب اسم المشروع.";if(projects.length>=30)return $("gwProjectStatus").textContent="الحد الأقصى 30 مشروعاً.";projects.unshift({id:"p"+Date.now(),name,instructions:""});active=projects[0].id;const ok=save(K.projects,projects);storage.set(K.active,active);$("gwProjectName").value="";renderProjects();$("gwProjectStatus").textContent=ok?"تم إنشاء المشروع.":"تعذر الحفظ؛ مساحة التخزين ممتلئة."}
 function saveProject(){const p=project();if(!p)return $("gwProjectStatus").textContent="أنشئ مشروعاً أو اختره أولاً.";p.instructions=$("gwInstructions").value.trim();save(K.projects,projects);$("gwProjectStatus").textContent="تم حفظ تعليمات المشروع."}
 function renderAgents(){const s=$("gwAgent");Object.entries(agents).forEach(([id,a])=>s.add(new Option(a[0],id)));s.value=agent}
 function renderMemory(){const list=$("gwMemoryList");if(!list)return;list.replaceChildren();if(!memories.length){list.textContent="لا توجد معلومات محفوظة.";return}memories.forEach(m=>{const row=document.createElement("div");row.className="gw-item";const span=document.createElement("span");span.textContent=m.text;const b=document.createElement("button");b.className="gw-action";b.textContent="حذف";b.onclick=()=>{memories=memories.filter(x=>x.id!==m.id);save(K.memory,memories);renderMemory()};row.append(span,b);list.append(row)})}
@@ -57,6 +58,21 @@ function toggleVoice(){if(recognition)return stopVoice();open();tab("voice");sta
 function speakLast(){if(!window.speechSynthesis)return $("gwVoiceStatus").textContent="قراءة الصوت غير مدعومة.";const list=[...document.querySelectorAll("#messages .ai")],last=list[list.length-1];if(!last)return $("gwVoiceStatus").textContent="لا يوجد رد بعد.";speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(last.innerText.slice(0,5000));u.lang="ar";speechSynthesis.speak(u);$("gwVoiceStatus").textContent="تتم قراءة آخر رد."}
 function modelContext(){const out=[],p=project();if(p)out.push("المشروع النشط: "+p.name+"\n"+p.instructions);if(agents[agent])out.push("الدور الحالي: "+agents[agent][0]+"\n"+agents[agent][1]);if(memories.length)out.push("ذاكرة المستخدم المحلية:\n"+memories.map((m,i)=>(i+1)+". "+m.text).join("\n"));if(file)out.push("ملف المستخدم ("+file.name+"):\n"+file.text);return out.filter(Boolean).join("\n\n")}
 function wrapModel(){window.GhostWorkspaceContext=modelContext}
-function init(){addStyles();initUI();wrapModel()}
-try{init();}catch(error){console.error("Ghost Workspace initialization failed:",error);const status=document.getElementById("gwProjectStatus")||document.getElementById("gwVoiceStatus");if(status)status.textContent="تعذر تشغيل مساحة العمل: "+error.message;}
+function init(){
+  addStyles();
+  initUI();
+  wrapModel();
+  const openButton=$("gwOpen"),voiceButton=$("gwVoice");
+  if(!openButton||!voiceButton) throw new Error("لم يتم العثور على أزرار مساحة العمل أو المايك.");
+  console.info("Ghost Workspace initialized",{openButton:!!openButton,voiceButton:!!voiceButton,modal:!!$("gwModal")});
+}
+try{init();}catch(error){
+  console.error("Ghost Workspace initialization failed:",error);
+  const status=document.getElementById("status");
+  if(status){status.textContent="● تعذر تحميل مساحة العمل";status.style.color="#ff8585";}
+  const openButton=document.getElementById("gwOpen");
+  if(openButton)openButton.addEventListener("click",()=>alert("تعذر تشغيل مساحة العمل: "+error.message));
+  const voiceButton=document.getElementById("gwVoice");
+  if(voiceButton)voiceButton.addEventListener("click",()=>alert("تعذر تشغيل المايك: "+error.message));
+}
 })();
