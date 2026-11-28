@@ -1255,6 +1255,7 @@ return null;
 
 async function callGhostModel(extraSystem = ""){
   const payload={
+    context:typeof window.GhostWorkspaceContext==="function"?window.GhostWorkspaceContext():"",
     messages:[
       {role:"system",content:systemPrompt},
       ...messages,
@@ -1888,6 +1889,7 @@ if(savedChats.length){
 }
 
 </script>
+<script src="/features.js"></script>
 
 </body>
 </html>
