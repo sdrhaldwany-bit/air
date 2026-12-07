@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d0b">
+<meta name="description" content="ERGO AI — مساعد ذكاء اصطناعي للمحادثة والعمل.">
+<title>ERGO AI</title>
+<style>
+:root{color-scheme:dark;--bg:#080c0a;--panel:#101713;--panel2:#151e19;--line:#26372e;--green:#65e6ad;--green2:#35b982;--text:#edf7f1;--muted:#91a49a;--danger:#ff8b8b}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% -25%,#173c2d 0%,#0b120e 43%,#070a08 80%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button,textarea{font:inherit}button{cursor:pointer}
+.app{height:100dvh;display:flex;min-width:0}
+.sidebar{width:280px;flex:0 0 280px;background:rgba(9,15,11,.94);border-left:1px solid var(--line);display:flex;flex-direction:column;padding:17px;gap:15px}
+.brand{display:flex;align-items:center;gap:11px;padding:5px 4px 14px;border-bottom:1px solid var(--line)}
+.brand-mark{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#83f2c1,#26976a);color:#062115;font-weight:900;font-size:21px;box-shadow:0 7px 25px #32c88935}
+.brand-name{font-size:20px;font-weight:850;letter-spacing:.5px}.brand-sub{font-size:10px;color:var(--muted);letter-spacing:2px}
+.primary,.nav-btn,.history-item,.workspace-btn{width:100%;border:1px solid transparent;border-radius:12px;padding:12px;text-align:right;background:transparent;color:var(--text);display:flex;align-items:center;gap:10px}
+.primary{background:var(--green);color:#062015;font-weight:800;justify-content:center}
+.primary:hover{background:#86efc0}
+.nav-btn{color:#c5d4cb}.nav-btn:hover,.history-item:hover,.workspace-btn:hover{background:var(--panel2);border-color:var(--line)}
+.section-label{font-size:11px;color:var(--muted);padding:6px 5px 0}
+.history{overflow:auto;display:flex;flex-direction:column;gap:5px;min-height:0}
+.history-item{font-size:12px;color:#c6d4cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-item.active{background:#183328;border-color:#285a43;color:var(--green)}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+.model-pill{font-size:11px;color:var(--green);background:#11271d;border:1px solid #28563f;padding:9px 11px;border-radius:10px;text-align:center}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100dvh}
+.topbar{height:68px;flex:0 0 68px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(13px,3vw,30px);border-bottom:1px solid #22342a;background:#0b110ddf;backdrop-filter:blur(14px)}
+.top-left,.top-right{display:flex;align-items:center;gap:10px}
+.mobile-brand{display:none;font-weight:850;color:var(--green)}
+.status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;background:#e5b65d;box-shadow:0 0 10px #e5b65d70}
+.small-btn{min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:#121b15;color:#dce9e1;font-size:12px}
+.small-btn:hover{border-color:#4d8c6a}
+.chat-scroll{flex:1;overflow-y:auto;scroll-behavior:smooth}
+.content{width:min(900px,100%);margin:0 auto;padding:28px 22px 34px}
+.welcome{text-align:center;padding:clamp(35px,9vh,95px) 12px 30px}
+.orb{width:65px;height:65px;margin:0 auto 19px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#183d2c,#0d1e15);border:1px solid #38704f;color:var(--green);font-size:29px;box-shadow:0 0 55px #48d99620}
+.welcome h1{font-size:clamp(27px,5vw,39px);margin:0 0 10px;letter-spacing:-1px}.welcome h1 span{color:var(--green)}
+.welcome p{color:var(--muted);font-size:14px;line-height:1.9;margin:0 auto;max-width:540px}
+.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:26px auto 0;max-width:670px}
+.suggestion{padding:14px;text-align:right;border:1px solid var(--line);border-radius:13px;background:#101912;color:#d6e4db;font-size:12px;line-height:1.7}
+.suggestion:hover{border-color:#4d9c70;background:#14251b}
+.messages{display:flex;flex-direction:column;gap:18px}
+.message{max-width:95%;border-radius:17px;padding:13px 16px;line-height:1.9;font-size:14px;overflow-wrap:anywhere;white-space:normal}
+.message.user{align-self:flex-start;background:#173327;border:1px solid #285b43;max-width:min(80%,680px)}
+.message.assistant{align-self:stretch;background:#111a14;border:1px solid #26392d}
+.message-label{font-size:10px;color:var(--green);margin-bottom:7px;font-weight:800}
+.message-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.code{direction:ltr;text-align:left;background:#080d0a;border:1px solid #2b4033;border-radius:10px;padding:13px;overflow:auto;font:12px/1.7 ui-monospace,monospace;white-space:pre}
+.typing{color:var(--muted);font-size:12px;padding:12px}
+.composer-wrap{padding:12px 18px max(14px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#080d0b 22%);flex:0 0 auto}
+.composer{width:min(900px,100%);margin:auto;border:1px solid #36503f;background:#111a14;border-radius:18px;padding:10px;box-shadow:0 12px 40px #0005}
+#prompt{width:100%;min-height:55px;max-height:180px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);padding:10px 11px;font-size:15px;line-height:1.7}
+.composer-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px}
+.actions-left{display:flex;gap:7px}
+.icon-btn{min-width:43px;height:42px;border:1px solid var(--line);border-radius:11px;background:#18231b;color:#c9d9ce}
+.icon-btn[aria-pressed=true]{color:var(--green);border-color:#4b986d}
+.send{height:42px;padding:0 20px;border:0;border-radius:11px;background:var(--green);color:#062015;font-weight:850}
+.send:disabled{opacity:.5;cursor:wait}
+.disclaimer{text-align:center;color:#73857a;font-size:10px;margin:8px auto 0;line-height:1.6}
+.modal-backdrop{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal-backdrop.open{display:flex}
+.modal{width:min(540px,100%);background:#101a13;border:1px solid #355541;border-radius:18px;padding:20px;box-shadow:0 24px 90px #000b}
+.modal h2{margin:0 0 12px;color:var(--green);font-size:19px}
+.modal textarea{width:100%;min-height:210px;background:#09100b;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;resize:vertical;line-height:1.8}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1b2b20;border:1px solid #3b704f;color:#e7fff0;padding:10px 15px;border-radius:10px;font-size:12px;display:none;z-index:30}
+#menuBtn{display:none}
+@media(max-width:760px){
+ .sidebar{position:fixed;z-index:15;top:0;bottom:0;right:0;transform:translateX(105%);transition:transform .22s;width:min(300px,86vw);box-shadow:-20px 0 50px #0008}
+ .sidebar.open{transform:translateX(0)}
+ #menuBtn{display:inline-flex}
+ .mobile-brand{display:block}
+ .topbar{height:60px;flex-basis:60px;padding:0 10px}
+ .status{font-size:10px}
+ .content{padding:15px 12px 24px}
+ .welcome{padding-top:8vh}
+ .suggestions{grid-template-columns:1fr}
+ .message{max-width:100%;font-size:13px}
+ .message.user{max-width:92%}
+ .composer-wrap{padding:8px 9px max(10px,env(safe-area-inset-bottom))}
+ .small-btn.hide-mobile{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="brand-mark">E</div><div><div class="brand-name">ERGO AI</div><div class="brand-sub">THINK. BUILD. CREATE.</div></div></div>
+ <button class="primary" id="newChat">＋ محادثة جديدة</button>
+ <button class="nav-btn" id="openWorkspace">▤ مساحة العمل</button>
+ <div class="section-label">المحادثات السابقة</div>
+ <div class="history" id="history"></div>
+ <div class="side-bottom"><div class="model-pill">✦ Amazon Ergo 1.0</div></div>
+</aside>
+<section class="main">
+ <header class="topbar">
+  <div class="top-left"><button class="small-btn" id="menuBtn" aria-label="فتح القائمة">☰</button><div class="mobile-brand">ERGO AI</div><div class="status"><span class="dot" id="statusDot"></span><span id="statusText">جاري فحص الاتصال</span></div></div>
+  <div class="top-right"><button class="small-btn hide-mobile" id="voiceOut">◖ قراءة الرد</button><button class="small-btn" id="clearChat">مسح المحادثة</button></div>
+ </header>
+ <div class="chat-scroll" id="chatScroll"><div class="content">
+  <section class="welcome" id="welcome"><div class="orb">✦</div><h1>مرحباً بك في <span>ERGO</span></h1><p>مساعدك الذكي للعمل والتفكير والبرمجة. اكتب ما تحتاجه وابدأ المحادثة.</p>
+   <div class="suggestions">
+    <button class="suggestion">اشرح لي فكرة تقنية معقدة بطريقة بسيطة.</button>
+    <button class="suggestion">ساعدني في بناء موقع ويب خطوة بخطوة.</button>
+    <button class="suggestion">راجع هذا الكود واقترح تحسينات واضحة.</button>
+    <button class="suggestion">ضع خطة منظمة لمشروع جديد.</button>
+   </div>
+  </section>
+  <div class="messages" id="messages"></div>
+ </div></div>
+ <div class="composer-wrap"><div class="composer">
+  <textarea id="prompt" rows="1" aria-label="اكتب رسالتك" placeholder="اكتب رسالتك إلى ERGO..."></textarea>
+  <div class="composer-actions"><div class="actions-left"><button class="icon-btn" id="micBtn" aria-label="إملاء صوتي" title="إملاء صوتي">🎙</button><button class="icon-btn" id="stopVoice" aria-label="إيقاف القراءة" title="إيقاف القراءة">◼</button></div><button class="send" id="sendBtn">إرسال ↑</button></div>
+ </div><div class="disclaimer">قد يخطئ الذكاء الاصطناعي؛ راجع المعلومات المهمة قبل الاعتماد عليها. Ergo هنا نموذج نصّي.</div></div>
+</section>
+</div>
+<div class="modal-backdrop" id="workspaceModal" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle"><div class="modal"><h2 id="workspaceTitle">مساحة العمل</h2><p style="color:var(--muted);font-size:12px;line-height:1.8">مساحة ملاحظات خاصة بهذا المتصفح. يتم حفظ النص محلياً على جهازك.</p><textarea id="workspaceText" aria-label="ملاحظات مساحة العمل" placeholder="اكتب أفكارك وملاحظات مشروعك هنا..."></textarea><div class="modal-actions"><button class="small-btn" id="closeWorkspace">إغلاق</button><button class="send" id="saveWorkspace">حفظ الملاحظات</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const API = "https://ergo-ai-api.sdrhaldwane.workers.dev";
+const STORE_KEY = "ergo_ai_chats_v1";
+const WORK_KEY = "ergo_ai_workspace_v1";
+let chats = loadChats();
+let activeId = chats[0]?.id || makeId();
+let busy = false;
+let lastReply = "";
+let recognition = null;
+
+function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function loadChats(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"[]")}catch{return []}}
+function saveChats(){localStorage.setItem(STORE_KEY,JSON.stringify(chats))}
+function activeChat(){let c=chats.find(x=>x.id===activeId);if(!c){c={id:activeId,title:"محادثة جديدة",messages:[],updated:Date.now()};chats.unshift(c)}return c}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderText(text){
+ const escaped=escapeHtml(text);
+ return escaped.split(/(```[\s\S]*?```)/g).map(part=>{
+  if(part.startsWith("```")&&part.endsWith("```")){const code=part.replace(/^```[^\n]*\n?/,"").replace(/```$/,"");return '<pre class="code">'+code+'</pre>'}
+  return '<div class="message-body">'+part.replace(/\n/g,"<br>")+'</div>';
+ }).join("");
+}
+function render(){
+ const chat=activeChat(), messages=document.getElementById("messages"), welcome=document.getElementById("welcome");
+ welcome.style.display=chat.messages.length?"none":"block";
+ messages.innerHTML=chat.messages.map(m=>'<article class="message '+(m.role==="user"?"user":"assistant")+'"><div class="message-label">'+(m.role==="user"?"أنت":"ERGO")+'</div>'+renderText(m.content)+'</article>').join("");
+ document.getElementById("history").innerHTML=chats.slice(0,40).map(c=>'<button class="history-item '+(c.id===activeId?"active":"")+'" data-id="'+c.id+'">◦ '+escapeHtml(c.title||"محادثة")+'</button>').join("");
+ document.querySelectorAll(".history-item").forEach(b=>b.addEventListener("click",()=>{activeId=b.dataset.id;render();closeSidebar()}));
+ document.getElementById("chatScroll").scrollTop=document.getElementById("chatScroll").scrollHeight;
+}
+function toast(text){const el=document.getElementById("toast");el.textContent=text;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",3000)}
+function setBusy(v){busy=v;document.getElementById("sendBtn").disabled=v;document.getElementById("sendBtn").textContent=v?"يرسل...":"إرسال ↑"}
+async function checkApi(){
+ try{const r=await fetch(API+"/",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error();document.getElementById("statusText").textContent=d.configured?"متصل بـ Amazon Bedrock":"الخادم متصل — يلزم إعداد المفتاح";document.getElementById("statusDot").style.background=d.configured?"#65e6ad":"#e5b65d"}
+ catch{document.getElementById("statusText").textContent="تعذر الاتصال بالخادم";document.getElementById("statusDot").style.background="#ff7777"}
+}
+async function sendMessage(text){
+ text=text.trim();if(!text||busy)return;
+ const chat=activeChat();chat.messages.push({role:"user",content:text});if(chat.messages.length===1)chat.title=text.slice(0,38);chat.updated=Date.now();saveChats();render();
+ document.getElementById("prompt").value="";setBusy(true);
+ const typing=document.createElement("div");typing.className="typing";typing.textContent="ERGO يفكر...";document.getElementById("messages").appendChild(typing);
+ try{
+  const response=await fetch(API+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:chat.messages.map(m=>({role:m.role,content:m.content}))})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"حدث خطأ في الاتصال.");
+  if(typeof data.reply!=="string")throw new Error("لم يصل نص الإجابة.");
+  chat.messages.push({role:"assistant",content:data.reply});lastReply=data.reply;saveChats();
+ }catch(e){chat.messages.push({role:"assistant",content:"تعذر إكمال الطلب: "+e.message});saveChats()}
+ finally{setBusy(false);render()}
+}
+function newChat(){activeId=makeId();chats.unshift({id:activeId,title:"محادثة جديدة",messages:[],updated:Date.now()});saveChats();render();document.getElementById("prompt").focus();closeSidebar()}
+function closeSidebar(){document.getElementById("sidebar").classList.remove("open")}
+document.getElementById("sendBtn").addEventListener("click",()=>sendMessage(document.getElementById("prompt").value));
+document.getElementById("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage(e.currentTarget.value)}});
+document.getElementById("newChat").addEventListener("click",newChat);
+document.getElementById("clearChat").addEventListener("click",()=>{if(!confirm("تمسح رسائل هذه المحادثة؟"))return;activeChat().messages=[];activeChat().title="محادثة جديدة";saveChats();render()});
+document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>sendMessage(b.textContent)));
+document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
+document.getElementById("openWorkspace").addEventListener("click",()=>{document.getElementById("workspaceText").value=localStorage.getItem(WORK_KEY)||"";document.getElementById("workspaceModal").classList.add("open");closeSidebar()});
+document.getElementById("closeWorkspace").addEventListener("click",()=>document.getElementById("workspaceModal").classList.remove("open"));
+document.getElementById("saveWorkspace").addEventListener("click",()=>{localStorage.setItem(WORK_KEY,document.getElementById("workspaceText").value);document.getElementById("workspaceModal").classList.remove("open");toast("تم حفظ الملاحظات على هذا الجهاز")});
+document.getElementById("voiceOut").addEventListener("click",()=>{if(!lastReply){toast("لا يوجد رد لقراءته بعد");return}if(!("speechSynthesis" in window)){toast("القراءة الصوتية غير مدعومة في هذا المتصفح");return}speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(lastReply))});
+document.getElementById("stopVoice").addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel()});
+document.getElementById("micBtn").addEventListener("click",()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("الإملاء الصوتي غير مدعوم في هذا المتصفح");return}
+ if(recognition){recognition.stop();recognition=null;return}
+ recognition=new SR();recognition.lang="ar-IQ";recognition.interimResults=false;recognition.onresult=e=>{document.getElementById("prompt").value+=(document.getElementById("prompt").value?" ":"")+e.results[0][0].transcript};recognition.onerror=()=>toast("تعذر استخدام الميكروفون");recognition.onend=()=>recognition=null;recognition.start();toast("تحدث الآن...")
+});
+render();checkApi();setInterval(checkApi,60000);
+</script>
+</body>
+</html>
