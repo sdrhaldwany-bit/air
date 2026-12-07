@@ -94,15 +94,15 @@ button,textarea{font:inherit}button{cursor:pointer}
  <button class="nav-btn" id="openWorkspace">▤ مساحة العمل</button>
  <div class="section-label">المحادثات السابقة</div>
  <div class="history" id="history"></div>
- <div class="side-bottom"><div class="model-pill">✦ Amazon Ergo 1.0</div></div>
+ <div class="side-bottom"><div class="model-pill">✦ Qwen2.5 0.5B · محلي</div></div>
 </aside>
 <section class="main">
  <header class="topbar">
-  <div class="top-left"><button class="small-btn" id="menuBtn" aria-label="فتح القائمة">☰</button><div class="mobile-brand">ERGO AI</div><div class="status"><span class="dot" id="statusDot"></span><span id="statusText">جاري فحص الاتصال</span></div></div>
+  <div class="top-left"><button class="small-btn" id="menuBtn" aria-label="فتح القائمة">☰</button><div class="mobile-brand">ERGO AI</div><div class="status"><span class="dot" id="statusDot"></span><span id="statusText">الذكاء المحلي غير محمّل</span></div></div>
   <div class="top-right"><button class="small-btn hide-mobile" id="voiceOut">◖ قراءة الرد</button><button class="small-btn" id="clearChat">مسح المحادثة</button></div>
  </header>
  <div class="chat-scroll" id="chatScroll"><div class="content">
-  <section class="welcome" id="welcome"><div class="orb">✦</div><h1>مرحباً بك في <span>ERGO</span></h1><p>مساعدك الذكي للعمل والتفكير والبرمجة. اكتب ما تحتاجه وابدأ المحادثة.</p>
+  <section class="welcome" id="welcome"><div class="orb">✦</div><h1>مرحباً بك في <span>ERGO</span></h1><p>نموذج Qwen مفتوح يعمل على جهازك مباشرةً، بدون API أو مفتاح سري.</p>
    <div class="suggestions">
     <button class="suggestion">اشرح لي فكرة تقنية معقدة بطريقة بسيطة.</button>
     <button class="suggestion">ساعدني في بناء موقع ويب خطوة بخطوة.</button>
@@ -115,13 +115,17 @@ button,textarea{font:inherit}button{cursor:pointer}
  <div class="composer-wrap"><div class="composer">
   <textarea id="prompt" rows="1" aria-label="اكتب رسالتك" placeholder="اكتب رسالتك إلى ERGO..."></textarea>
   <div class="composer-actions"><div class="actions-left"><button class="icon-btn" id="micBtn" aria-label="إملاء صوتي" title="إملاء صوتي">🎙</button><button class="icon-btn" id="stopVoice" aria-label="إيقاف القراءة" title="إيقاف القراءة">◼</button></div><button class="send" id="sendBtn">إرسال ↑</button></div>
- </div><div class="disclaimer">قد يخطئ الذكاء الاصطناعي؛ راجع المعلومات المهمة قبل الاعتماد عليها. Ergo هنا نموذج نصّي.</div></div>
+ </div><div class="disclaimer">أول تشغيل ينزّل ملفات النموذج من Hugging Face (قد يصل حجمها إلى مئات MB). بعدها تتم المعالجة داخل المتصفح، وقد تختلف السرعة حسب جهازك.</div></div>
 </section>
 </div>
 <div class="modal-backdrop" id="workspaceModal" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle"><div class="modal"><h2 id="workspaceTitle">مساحة العمل</h2><p style="color:var(--muted);font-size:12px;line-height:1.8">مساحة ملاحظات خاصة بهذا المتصفح. يتم حفظ النص محلياً على جهازك.</p><textarea id="workspaceText" aria-label="ملاحظات مساحة العمل" placeholder="اكتب أفكارك وملاحظات مشروعك هنا..."></textarea><div class="modal-actions"><button class="small-btn" id="closeWorkspace">إغلاق</button><button class="send" id="saveWorkspace">حفظ الملاحظات</button></div></div></div>
 <div class="toast" id="toast"></div>
-<script>
-const API = "https://ergo-ai-api.sdrhaldwane.workers.dev";
+<script type="module">
+import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.0.0";
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+
+const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
 const STORE_KEY = "ergo_ai_chats_v1";
 const WORK_KEY = "ergo_ai_workspace_v1";
 let chats = loadChats();
@@ -129,6 +133,8 @@ let activeId = chats[0]?.id || makeId();
 let busy = false;
 let lastReply = "";
 let recognition = null;
+let generator = null;
+let loadingPromise = null;
 
 function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function loadChats(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"[]")}catch{return []}}
@@ -145,29 +151,69 @@ function renderText(text){
 function render(){
  const chat=activeChat(), messages=document.getElementById("messages"), welcome=document.getElementById("welcome");
  welcome.style.display=chat.messages.length?"none":"block";
- messages.innerHTML=chat.messages.map(m=>'<article class="message '+(m.role==="user"?"user":"assistant")+'"><div class="message-label">'+(m.role==="user"?"أنت":"ERGO")+'</div>'+renderText(m.content)+'</article>').join("");
+ messages.innerHTML=chat.messages.map(m=>'<article class="message '+(m.role==="user"?"user":"assistant")+'"><div class="message-label">'+(m.role==="user"?"أنت":"QWEN AI · محلي")+'</div>'+renderText(m.content)+'</article>').join("");
  document.getElementById("history").innerHTML=chats.slice(0,40).map(c=>'<button class="history-item '+(c.id===activeId?"active":"")+'" data-id="'+c.id+'">◦ '+escapeHtml(c.title||"محادثة")+'</button>').join("");
  document.querySelectorAll(".history-item").forEach(b=>b.addEventListener("click",()=>{activeId=b.dataset.id;render();closeSidebar()}));
  document.getElementById("chatScroll").scrollTop=document.getElementById("chatScroll").scrollHeight;
 }
-function toast(text){const el=document.getElementById("toast");el.textContent=text;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",3000)}
-function setBusy(v){busy=v;document.getElementById("sendBtn").disabled=v;document.getElementById("sendBtn").textContent=v?"يرسل...":"إرسال ↑"}
-async function checkApi(){
- try{const r=await fetch(API+"/",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error();document.getElementById("statusText").textContent=d.configured?"متصل بـ Amazon Bedrock":"الخادم متصل — يلزم إعداد المفتاح";document.getElementById("statusDot").style.background=d.configured?"#65e6ad":"#e5b65d"}
- catch{document.getElementById("statusText").textContent="تعذر الاتصال بالخادم";document.getElementById("statusDot").style.background="#ff7777"}
+function toast(text){const el=document.getElementById("toast");el.textContent=text;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",4000)}
+function setStatus(text,color="#e5b65d"){document.getElementById("statusText").textContent=text;document.getElementById("statusDot").style.background=color}
+function setBusy(v){busy=v;document.getElementById("sendBtn").disabled=v;document.getElementById("sendBtn").textContent=v?"يعالج...":"إرسال ↑"}
+async function loadModel(){
+ if(generator)return generator;
+ if(loadingPromise)return loadingPromise;
+ loadingPromise=(async()=>{
+  setStatus("جارٍ تحميل نموذج Qwen أول مرة...");
+  try{
+   const device = navigator.gpu ? "webgpu" : "wasm";
+   generator=await pipeline("text-generation",MODEL_ID,{
+    device,
+    dtype:"q4",
+    progress_callback:(p)=>{
+     if(p.status==="progress" && Number.isFinite(p.progress)) setStatus("تحميل النموذج "+Math.round(p.progress)+"%");
+     else if(p.status==="downloading") setStatus("جارٍ تنزيل ملفات النموذج...");
+     else if(p.status==="ready") setStatus("النموذج جاهز");
+    }
+   });
+   setStatus("Qwen جاهز على جهازك", "#65e6ad");
+   return generator;
+  }catch(err){
+   generator=null;
+   if(navigator.gpu){
+    setStatus("تعذر تشغيل GPU، نجرب CPU...");
+    try{
+     generator=await pipeline("text-generation",MODEL_ID,{device:"wasm",dtype:"q4"});
+     setStatus("Qwen يعمل على CPU", "#65e6ad");
+     return generator;
+    }catch(cpuErr){throw cpuErr}
+   }
+   throw err;
+  }finally{loadingPromise=null}
+ })();
+ return loadingPromise;
 }
 async function sendMessage(text){
  text=text.trim();if(!text||busy)return;
  const chat=activeChat();chat.messages.push({role:"user",content:text});if(chat.messages.length===1)chat.title=text.slice(0,38);chat.updated=Date.now();saveChats();render();
  document.getElementById("prompt").value="";setBusy(true);
- const typing=document.createElement("div");typing.className="typing";typing.textContent="ERGO يفكر...";document.getElementById("messages").appendChild(typing);
+ const typing=document.createElement("div");typing.className="typing";typing.textContent="يتم تجهيز الذكاء الاصطناعي على جهازك...";document.getElementById("messages").appendChild(typing);
  try{
-  const response=await fetch(API+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:chat.messages.map(m=>({role:m.role,content:m.content}))})});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"حدث خطأ في الاتصال.");
-  if(typeof data.reply!=="string")throw new Error("لم يصل نص الإجابة.");
-  chat.messages.push({role:"assistant",content:data.reply});lastReply=data.reply;saveChats();
- }catch(e){chat.messages.push({role:"assistant",content:"تعذر إكمال الطلب: "+e.message});saveChats()}
- finally{setBusy(false);render()}
+  const model=await loadModel();
+  typing.textContent="Qwen يفكر...";
+  const recent=chat.messages.slice(-10).map(m=>({role:m.role,content:m.content}));
+  const prompt=model.tokenizer.apply_chat_template(recent,{tokenize:false,add_generation_prompt:true});
+  const output=await model(prompt,{max_new_tokens:220,do_sample:true,temperature:0.7,top_p:0.9, repetition_penalty:1.08});
+  let answer=output?.[0]?.generated_text;
+  if(typeof answer!=="string")throw new Error("لم يرجع النموذج نص إجابة.");
+  if(answer.startsWith(prompt))answer=answer.slice(prompt.length);
+  answer=answer.trim();
+  if(!answer)throw new Error("النموذج لم ينتج إجابة. جرّب رسالة أقصر.");
+  chat.messages.push({role:"assistant",content:answer});lastReply=answer;saveChats();
+ }catch(e){
+  const msg=(e&&e.message)?e.message:String(e);
+  chat.messages.push({role:"assistant",content:"تعذر تشغيل النموذج على هذا الجهاز: "+msg+"\n\nتأكد من اتصال الإنترنت وتوفر مساحة وذاكرة كافية، ثم حدّث الصفحة وحاول مجدداً."});saveChats();
+  setStatus("تعذر تحميل النموذج","#ff7777");
+ }finally{setBusy(false);render()}
 }
 function newChat(){activeId=makeId();chats.unshift({id:activeId,title:"محادثة جديدة",messages:[],updated:Date.now()});saveChats();render();document.getElementById("prompt").focus();closeSidebar()}
 function closeSidebar(){document.getElementById("sidebar").classList.remove("open")}
@@ -187,7 +233,8 @@ document.getElementById("micBtn").addEventListener("click",()=>{
  if(recognition){recognition.stop();recognition=null;return}
  recognition=new SR();recognition.lang="ar-IQ";recognition.interimResults=false;recognition.onresult=e=>{document.getElementById("prompt").value+=(document.getElementById("prompt").value?" ":"")+e.results[0][0].transcript};recognition.onerror=()=>toast("تعذر استخدام الميكروفون");recognition.onend=()=>recognition=null;recognition.start();toast("تحدث الآن...")
 });
-render();checkApi();setInterval(checkApi,60000);
+render();
+setStatus("جاهز — النموذج يُحمّل عند أول رسالة");
 </script>
 </body>
 </html>
